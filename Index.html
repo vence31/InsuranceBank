@@ -1,503 +1,708 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Private Banking Policy Designer · StayVCS</title>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
-<style>
-:root {
-  --navy:   #020d1e;
-  --navy2:  #08152c;
-  --gold:   #c9a84c;
-  --gold2:  #e8c96a;
-  --white:  #f0f4ff;
-  --muted:  rgba(240,244,255,.42);
-  --border: rgba(201,168,76,.18);
-  --border2:rgba(201,168,76,.35);
-  --green:  #2ecc71;
-  --red:    #e74c3c;
-  --blue:   #4a9eff;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{
-  font-family:'IBM Plex Sans',sans-serif;
-  background:var(--navy);
-  color:var(--white);
-  min-height:100vh;
-  overflow-x:hidden;
-}
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import {
+  Shield, TrendingUp, Briefcase, FileText, Building2, Calendar, Activity,
+  ChevronRight, Database, Lock, Zap, Star, HeartPulse, UserPlus,
+  Landmark, BarChart3, Clock, FileCheck, Edit3, Check, X, Send,
+  MessageSquare, Sparkles, AlertTriangle, RefreshCw, ChevronDown,
+  ArrowUpRight, Cpu, Globe, BookOpen, Scale
+} from 'lucide-react';
 
-/* ── STARS ── */
-#bgStars{position:fixed;inset:0;pointer-events:none;z-index:0}
-.star{position:absolute;border-radius:50%;background:var(--white);animation:twinkle var(--dur) var(--del) infinite alternate}
-@keyframes twinkle{0%{opacity:.1}100%{opacity:.9}}
+const DEFAULT_DATA = {
+  awards: [
+    { id: 1, name: "SSDI Back-Pay", status: "Hearing Scheduled", date: "March 12, 2026", estimated: 85000, color: "#6366f1", glow: "rgba(99,102,241,0.35)" },
+    { id: 2, name: "Military CRSC (7yr)", status: "Legal Review", date: "Late 2025", estimated: 215000, color: "#10b981", glow: "rgba(16,185,129,0.35)" },
+    { id: 3, name: "StayVCS Dissolution", status: "Asset Migration", date: "Immediate", estimated: 12000, color: "#f59e0b", glow: "rgba(245,158,11,0.35)" }
+  ],
+  policies: [
+    { id: 1, name: "Legacy Bank 01 — Child 1", cashValue: 12500, loanAvailable: 8000, status: "Active/Drip", pct: 64, policyId: "VCS-001" },
+    { id: 2, name: "Legacy Bank 02 — Child 2", cashValue: 12500, loanAvailable: 8000, status: "Active/Drip", pct: 64, policyId: "VCS-002" },
+    { id: 3, name: "Legacy Bank 03 — Child 3", cashValue: 12500, loanAvailable: 8000, status: "Active/Drip", pct: 64, policyId: "VCS-003" },
+    { id: 4, name: "Legacy Bank 04 — Child 4", cashValue: 12500, loanAvailable: 8000, status: "Active/Drip", pct: 64, policyId: "VCS-004" }
+  ],
+  liveBids: [
+    { id: 'TN-DGS-32110', agency: "TN Dept of General Services", title: "Facilities & Logistics Support", value: 450000, deadline: "Oct 28, 2025", type: "SDVOSB Priority", statusColor: "#10b981" },
+    { id: 'VA-772-2025', agency: "Veterans Affairs", title: "Medical Courier Services", value: 1100000, deadline: "Dec 05, 2025", type: "Veteran-Owned", statusColor: "#6366f1" },
+    { id: 'TN-SWC-194', agency: "Statewide Contract", title: "Vehicle Lease & Fleet Mgmt", value: 850000, deadline: "Nov 15, 2025", type: "Small Business", statusColor: "#f59e0b" }
+  ],
+  healthItems: [
+    { region: "L4–L5 Lumbar", screws: 4, status: "Stable", notes: "Post-surgical hardware secured" },
+    { region: "C4–C5 Cervical", screws: 2, status: "Stable", notes: "No further intervention required" }
+  ],
+  trustDocs: [
+    { id: 'TIST-001', name: "Tennessee Investment Services Trust — Master Agreement", type: "Trust Instrument", date: "Jan 2024", status: "Executed" },
+    { id: 'TIST-002', name: "Shelf Corporation Operating Agreement", type: "Corporate", date: "Feb 2024", status: "Active" },
+    { id: 'TIST-003', name: "SDVOSB Veteran Certification", type: "Federal", date: "Mar 2024", status: "Pending" },
+    { id: 'TIST-004', name: "SAM.gov Entity Registration", type: "Federal", date: "Mar 2024", status: "Active" },
+    { id: 'TIST-005', name: "Spendthrift Provisions Amendment", type: "Trust Amendment", date: "Apr 2024", status: "Executed" },
+    { id: 'TIST-006', name: "Child Beneficiary Designations (x4)", type: "Beneficiary", date: "Jan 2024", status: "Executed" }
+  ]
+};
 
-/* ── HEADER ── */
-.site-header{
-  position:sticky;top:0;z-index:100;
-  display:flex;align-items:center;justify-content:space-between;
-  padding:14px 36px;
-  background:rgba(2,13,30,.92);
-  backdrop-filter:blur(12px);
-  border-bottom:1px solid var(--border);
-}
-.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
-.logo-mark{
-  width:36px;height:36px;background:var(--gold);
-  display:flex;align-items:center;justify-content:center;
-  font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--navy);
-}
-.logo-text{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
-.hdr-tagline{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:.1em;text-align:right;line-height:1.6}
-
-/* ── HERO ── */
-.hero{
-  position:relative;z-index:1;
-  text-align:center;
-  padding:64px 24px 48px;
-  border-bottom:1px solid var(--border);
-}
-.hero-eyebrow{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);margin-bottom:12px;opacity:.8}
-.hero-h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(42px,6vw,80px);letter-spacing:.04em;line-height:.95;margin-bottom:16px}
-.hero-h1 span{color:var(--gold)}
-.hero-sub{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.07em;line-height:1.8;max-width:620px;margin:0 auto 28px}
-.disclaimer-pill{
-  display:inline-block;
-  background:rgba(201,168,76,.07);
-  border:1px solid var(--border);
-  padding:6px 16px;
-  font-family:'IBM Plex Mono',monospace;
-  font-size:8px;color:var(--muted);letter-spacing:.06em;
-  line-height:1.6;
-}
-
-/* ── PROGRESS ── */
-.progress-wrap{
-  position:relative;z-index:1;
-  padding:24px 36px 0;
-  max-width:900px;margin:0 auto;
-}
-.progress-bar-track{
-  height:2px;background:rgba(255,255,255,.07);
-  margin-bottom:12px;position:relative;
-}
-.progress-bar-fill{
-  height:100%;background:var(--gold);
-  transition:width .5s ease;width:0%;
-}
-.step-labels{display:flex;justify-content:space-between}
-.step-lbl{
-  font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.1em;
-  text-transform:uppercase;color:var(--muted);transition:.3s;
-  display:flex;align-items:center;gap:5px;
-}
-.step-lbl.active{color:var(--gold)}
-.step-lbl.done{color:rgba(46,204,113,.7)}
-.step-dot{
-  width:6px;height:6px;border-radius:50%;
-  background:rgba(255,255,255,.12);transition:.3s;
-}
-.step-lbl.active .step-dot{background:var(--gold)}
-.step-lbl.done .step-dot{background:var(--green)}
-
-/* ── MAIN FORM AREA ── */
-.form-wrap{
-  position:relative;z-index:1;
-  max-width:900px;margin:0 auto;
-  padding:32px 24px 80px;
-}
-
-/* ── STEP PANEL ── */
-.step-panel{display:none;animation:fadeUp .4s ease both}
-.step-panel.active{display:block}
-@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
-
-.step-header{margin-bottom:28px}
-.step-number{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
-.step-title{font-family:'Bebas Neue',sans-serif;font-size:36px;letter-spacing:.04em;margin-bottom:8px}
-.step-desc{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);line-height:1.8;letter-spacing:.05em}
-
-/* ── QUESTION BLOCKS ── */
-.q-block{
-  background:linear-gradient(135deg,rgba(8,21,44,.9),rgba(5,14,30,.95));
-  border:1px solid var(--border);
-  padding:24px 28px;
-  margin-bottom:16px;
-  position:relative;
-  transition:.2s;
-}
-.q-block::before{
-  content:'';position:absolute;top:0;left:0;right:0;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(201,168,76,.3),transparent);
-}
-.q-label{
-  font-family:'IBM Plex Mono',monospace;font-size:9px;
-  letter-spacing:.18em;text-transform:uppercase;
-  color:var(--gold);margin-bottom:6px;
-}
-.q-text{
-  font-family:'IBM Plex Sans',sans-serif;font-size:15px;
-  font-weight:500;color:var(--white);margin-bottom:4px;line-height:1.4;
-}
-.q-hint{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:16px;line-height:1.6}
-
-/* ── INPUT STYLES ── */
-input[type=text],input[type=number],select,textarea{
-  width:100%;background:rgba(2,13,30,.8);
-  border:1px solid var(--border);
-  color:var(--white);padding:12px 16px;
-  font-family:'IBM Plex Sans',sans-serif;font-size:14px;
-  outline:none;transition:.2s;
-}
-input[type=text]:focus,input[type=number]:focus,select:focus{
-  border-color:var(--gold2);
-  box-shadow:0 0 0 2px rgba(201,168,76,.1);
-}
-select{cursor:pointer}
-select option{background:var(--navy2)}
-
-/* ── CHOICE CARDS ── */
-.choice-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
-.choice-card{
-  border:1px solid var(--border);
-  padding:16px 18px;cursor:pointer;transition:.2s;
-  position:relative;background:rgba(8,21,44,.6);
-}
-.choice-card:hover{border-color:var(--border2)}
-.choice-card.selected{
-  border-color:var(--gold);
-  background:rgba(201,168,76,.07);
-}
-.choice-card.selected::after{
-  content:'✓';position:absolute;top:10px;right:12px;
-  color:var(--gold);font-size:11px;font-family:'IBM Plex Mono',monospace;
-}
-.cc-title{font-family:'IBM Plex Sans',sans-serif;font-size:13px;font-weight:600;margin-bottom:4px}
-.cc-desc{font-family:'IBM Plex Mono',monospace;font-size:8.5px;color:var(--muted);line-height:1.6}
-
-/* ── SCALE SLIDER ── */
-.scale-wrap{padding:8px 0}
-.scale-track{display:flex;gap:6px;margin-bottom:8px}
-.scale-btn{
-  flex:1;height:32px;border:1px solid var(--border);
-  background:transparent;cursor:pointer;transition:.15s;
-  font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);
-}
-.scale-btn:hover{border-color:var(--border2);color:var(--white)}
-.scale-btn.on{background:var(--gold);border-color:var(--gold);color:var(--navy);font-weight:600}
-.scale-labels{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--muted)}
-
-/* ── TOGGLE ── */
-.toggle-row{display:flex;gap:10px;flex-wrap:wrap}
-.toggle-btn{
-  padding:9px 20px;border:1px solid var(--border);
-  background:transparent;cursor:pointer;transition:.15s;
-  font-family:'IBM Plex Mono',monospace;font-size:9px;
-  letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
-}
-.toggle-btn:hover{border-color:var(--border2);color:var(--white)}
-.toggle-btn.on{border-color:var(--gold);color:var(--gold);background:rgba(201,168,76,.07)}
-
-/* ── DOLLAR INPUT ── */
-.dollar-wrap{position:relative}
-.dollar-sign{
-  position:absolute;left:14px;top:50%;transform:translateY(-50%);
-  color:var(--gold);font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:500;
-}
-.dollar-input{padding-left:28px!important}
-
-/* ── ERR ── */
-.field-err{font-family:'IBM Plex Mono',monospace;font-size:8.5px;color:var(--red);margin-top:6px;display:none}
-.field-err.show{display:block}
-
-/* ── NAV BUTTONS ── */
-.nav-row{
-  display:flex;gap:12px;margin-top:32px;
-  padding-top:24px;border-top:1px solid var(--border);
-  flex-wrap:wrap;
-}
-.btn-next{
-  padding:14px 36px;background:var(--gold);
-  border:none;color:var(--navy);cursor:pointer;
-  font-family:'IBM Plex Mono',monospace;font-size:10px;
-  letter-spacing:.2em;text-transform:uppercase;font-weight:600;
-  transition:.15s;
-}
-.btn-next:hover{background:var(--gold2)}
-.btn-back{
-  padding:14px 28px;background:transparent;
-  border:1px solid var(--border);color:var(--muted);cursor:pointer;
-  font-family:'IBM Plex Mono',monospace;font-size:10px;
-  letter-spacing:.15em;text-transform:uppercase;transition:.15s;
-}
-.btn-back:hover{border-color:var(--border2);color:var(--white)}
-.btn-generate{
-  padding:16px 48px;background:transparent;
-  border:2px solid var(--gold);color:var(--gold);cursor:pointer;
-  font-family:'IBM Plex Mono',monospace;font-size:11px;
-  letter-spacing:.25em;text-transform:uppercase;font-weight:600;
-  transition:.2s;position:relative;overflow:hidden;
-}
-.btn-generate::before{
-  content:'';position:absolute;inset:0;
-  background:var(--gold);transform:translateX(-101%);transition:.3s;
-}
-.btn-generate:hover{color:var(--navy)}
-.btn-generate:hover::before{transform:translateX(0)}
-.btn-generate span{position:relative;z-index:1}
-
-/* ══════════════════════
-   REPORT / OUTPUT
-══════════════════════ */
-#reportSection{display:none;position:relative;z-index:1;max-width:900px;margin:0 auto;padding:0 24px 80px}
-
-.report-wrap{
-  background:linear-gradient(160deg,rgba(8,21,44,.98),rgba(2,8,20,.99));
-  border:1px solid var(--border2);
-  padding:48px;
-  position:relative;
-}
-.report-wrap::before{
-  content:'';position:absolute;top:0;left:0;right:0;height:3px;
-  background:linear-gradient(90deg,transparent,var(--gold),transparent);
-}
-
-/* report print header */
-.rpt-header{
-  display:flex;justify-content:space-between;align-items:flex-start;
-  border-bottom:1px solid var(--border);padding-bottom:24px;margin-bottom:32px;
-}
-.rpt-logo{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:.05em}
-.rpt-logo span{color:var(--gold)}
-.rpt-meta{font-family:'IBM Plex Mono',monospace;font-size:8.5px;color:var(--muted);text-align:right;line-height:1.8}
-.rpt-badge{
-  display:inline-block;background:rgba(201,168,76,.12);
-  border:1px solid var(--border2);
-  padding:3px 10px;font-family:'IBM Plex Mono',monospace;
-  font-size:7.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);
-  margin-bottom:6px;
-}
-
-.rpt-h1{font-family:'Bebas Neue',sans-serif;font-size:42px;letter-spacing:.04em;margin-bottom:6px}
-.rpt-h1 span{color:var(--gold)}
-.rpt-sub{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:.08em;line-height:1.7;margin-bottom:32px}
-
-/* recommendation box */
-.rec-box{
-  border:1px solid var(--gold);
-  background:rgba(201,168,76,.05);
-  padding:24px 28px;margin-bottom:32px;
-  position:relative;
-}
-.rec-box::before{
-  content:'RECOMMENDED POLICY TYPE';
-  position:absolute;top:-8px;left:20px;
-  background:var(--navy2);padding:0 10px;
-  font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.2em;color:var(--gold);
-}
-.rec-type{font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--gold);letter-spacing:.04em;margin-bottom:6px}
-.rec-reason{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);line-height:1.8}
-
-/* section headers */
-.rpt-section{margin-bottom:28px}
-.rpt-section-title{
-  font-family:'IBM Plex Mono',monospace;font-size:8.5px;
-  letter-spacing:.25em;text-transform:uppercase;color:var(--gold);
-  padding-bottom:8px;border-bottom:1px solid var(--border);
-  margin-bottom:14px;
-}
-
-/* spec grid */
-.spec-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.spec-item{
-  background:rgba(8,21,44,.6);border:1px solid var(--border);
-  padding:12px 16px;
-}
-.spec-label{font-family:'IBM Plex Mono',monospace;font-size:7.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
-.spec-value{font-family:'IBM Plex Sans',sans-serif;font-size:13px;font-weight:600;color:var(--white)}
-.spec-value.gold{color:var(--gold)}
-.spec-note{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--muted);margin-top:2px}
-
-/* instruction block */
-.instr-list{list-style:none;padding:0}
-.instr-list li{
-  display:flex;gap:14px;padding:10px 0;
-  border-bottom:1px solid rgba(255,255,255,.04);
-  font-family:'IBM Plex Mono',monospace;font-size:9px;
-  color:var(--muted);line-height:1.7;
-}
-.instr-list li:last-child{border-bottom:none}
-.instr-num{
-  flex-shrink:0;width:20px;height:20px;
-  background:rgba(201,168,76,.12);border:1px solid var(--border);
-  display:flex;align-items:center;justify-content:center;
-  font-size:8px;color:var(--gold);font-weight:600;margin-top:1px;
-}
-.instr-list strong{color:var(--white)}
-
-/* projection table */
-.proj-table{width:100%;border-collapse:collapse;margin-top:4px}
-.proj-table th{
-  font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.12em;
-  text-transform:uppercase;color:var(--muted);
-  padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);
-}
-.proj-table td{
-  font-family:'IBM Plex Mono',monospace;font-size:9px;
-  padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.04);
-  color:var(--muted);
-}
-.proj-table tr:hover td{background:rgba(201,168,76,.03)}
-.proj-table .td-gold{color:var(--gold);font-weight:600}
-.proj-table .td-white{color:var(--white)}
-
-/* alert boxes */
-.alert-box{
-  border-left:3px solid var(--gold);
-  background:rgba(201,168,76,.04);
-  padding:14px 18px;margin-bottom:10px;
-  font-family:'IBM Plex Mono',monospace;font-size:9px;
-  color:var(--muted);line-height:1.8;
-}
-.alert-box strong{color:var(--white)}
-.alert-box.red{border-color:var(--red);background:rgba(231,76,60,.04)}
-.alert-box.green{border-color:var(--green);background:rgba(46,204,113,.04)}
-
-/* rider chips */
-.rider-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-.rider-chip{
-  border:1px solid var(--border2);
-  background:rgba(201,168,76,.05);
-  padding:6px 14px;
-  font-family:'IBM Plex Mono',monospace;font-size:8px;
-  letter-spacing:.08em;color:var(--gold);
-}
-
-/* disclaimer footer */
-.rpt-disclaimer{
-  margin-top:36px;padding-top:20px;border-top:1px solid var(--border);
-  font-family:'IBM Plex Mono',monospace;font-size:7.5px;
-  color:rgba(240,244,255,.25);line-height:1.9;letter-spacing:.04em;
-}
-
-/* print actions */
-.print-actions{
-  display:flex;gap:12px;margin-bottom:24px;flex-wrap:wrap;
-}
-.btn-print{
-  padding:12px 32px;background:var(--gold);border:none;color:var(--navy);
-  cursor:pointer;font-family:'IBM Plex Mono',monospace;
-  font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;
-  transition:.15s;
-}
-.btn-print:hover{background:var(--gold2)}
-.btn-restart{
-  padding:12px 24px;background:transparent;border:1px solid var(--border);
-  color:var(--muted);cursor:pointer;font-family:'IBM Plex Mono',monospace;
-  font-size:10px;letter-spacing:.15em;text-transform:uppercase;transition:.15s;
-}
-.btn-restart:hover{border-color:var(--border2);color:var(--white)}
-
-/* ── PRINT STYLES ── */
-@media print{
-  body{background:#fff!important;color:#000!important}
-  .site-header,.hero,.progress-wrap,.form-wrap,.print-actions,#bgStars{display:none!important}
-  #reportSection{display:block!important;padding:0!important}
-  .report-wrap{
-    background:#fff!important;border:none!important;padding:24px!important;
-    color:#000!important;
+const CSS = `
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#020408; --s1:rgba(255,255,255,0.025); --s2:rgba(255,255,255,0.045);
+    --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.12);
+    --text:#dde1ec; --muted:#4a5068; --accent:#6366f1; --emerald:#10b981;
+    --amber:#f59e0b; --rose:#f43f5e;
+    --font-h:'Syne',sans-serif; --font-d:'DM Serif Display',serif;
+    --font-m:'IBM Plex Mono',monospace; --r:14px; --r2:20px;
   }
-  .report-wrap *{color:#000!important}
-  .rpt-logo span,.rec-type,.spec-value.gold,.rpt-section-title,
-  .q-label,.step-number,.rider-chip,.rpt-badge,.instr-num{color:#8B6914!important}
-  .spec-item,.rec-box,.alert-box,.rider-chip{border-color:#ccc!important;background:#f9f7f0!important}
-  .proj-table th,.proj-table td{border-color:#ddd!important}
-  .rpt-disclaimer{color:#888!important}
-  .report-wrap::before{display:none}
-}
-</style>
-</head>
-<body>
+  html,body{height:100%;overflow:hidden;}
+  body{background:var(--bg);color:var(--text);font-family:var(--font-h);-webkit-font-smoothing:antialiased;}
+  ::-webkit-scrollbar{width:4px;height:4px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:4px;}
+  .mesh{position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:radial-gradient(ellipse 55% 45% at 8% 12%,rgba(99,102,241,0.07) 0%,transparent 65%),
+    radial-gradient(ellipse 40% 35% at 92% 85%,rgba(16,185,129,0.05) 0%,transparent 60%),
+    radial-gradient(ellipse 30% 40% at 75% 15%,rgba(212,168,67,0.03) 0%,transparent 55%);}
+  .grain{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.018;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+  .glass{background:var(--s1);border:1px solid var(--border);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);}
+  .glass2{background:var(--s2);border:1px solid var(--border2);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);}
+  .nav-btn{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;border-radius:10px;
+    border:1px solid transparent;font-family:var(--font-h);font-size:13px;font-weight:500;color:var(--muted);
+    background:transparent;cursor:pointer;transition:color .2s,background .2s,border-color .2s;text-align:left;}
+  .nav-btn:hover{color:var(--text);background:rgba(255,255,255,0.03);}
+  .nav-btn.on{color:white;background:rgba(99,102,241,0.1);border-color:rgba(99,102,241,0.25);}
+  .nav-btn.on svg{color:#818cf8;}
+  .card{border-radius:var(--r2);padding:22px 24px;transition:transform .25s,border-color .25s;}
+  .card:hover{transform:translateY(-3px);border-color:var(--border2);}
+  .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:100px;
+    font-family:var(--font-m);font-size:9px;font-weight:500;text-transform:uppercase;letter-spacing:0.1em;border:1px solid;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes pulse2{0%,100%{opacity:1}50%{opacity:.5}}
+  @keyframes shimmer{0%{background-position:-200% center}100%{background-position:200% center}}
+  .fade-up{animation:fadeUp .45s cubic-bezier(.22,1,.36,1) both;}
+  .d1{animation-delay:.04s}.d2{animation-delay:.09s}.d3{animation-delay:.14s}
+  .d4{animation-delay:.19s}.d5{animation-delay:.24s}.d6{animation-delay:.29s}
+  .track{height:3px;border-radius:100px;background:rgba(255,255,255,0.05);overflow:hidden;}
+  .fill{height:100%;border-radius:100px;background:linear-gradient(90deg,#6366f1,#10b981);transition:width 1.2s cubic-bezier(.22,1,.36,1);}
+  .editable-field{background:rgba(99,102,241,0.06);border:1px solid rgba(99,102,241,0.2);border-radius:8px;
+    padding:4px 10px;color:white;font-family:var(--font-m);font-size:13px;outline:none;width:100%;}
+  .editable-field:focus{border-color:rgba(99,102,241,0.5);background:rgba(99,102,241,0.1);}
+  .chat-bubble-user{background:rgba(99,102,241,0.12);border:1px solid rgba(99,102,241,0.2);
+    border-radius:16px 16px 4px 16px;padding:12px 16px;color:var(--text);font-size:13px;line-height:1.6;
+    align-self:flex-end;max-width:85%;}
+  .chat-bubble-ai{background:rgba(255,255,255,0.03);border:1px solid var(--border2);
+    border-radius:16px 16px 16px 4px;padding:14px 16px;color:var(--text);font-size:13px;line-height:1.7;
+    align-self:flex-start;max-width:92%;}
+  .chat-input{background:rgba(255,255,255,0.04);border:1px solid var(--border2);border-radius:12px;
+    padding:12px 16px;color:white;font-family:var(--font-h);font-size:13px;outline:none;width:100%;resize:none;transition:border-color .2s;}
+  .chat-input:focus{border-color:rgba(99,102,241,0.4);}
+  .chat-input::placeholder{color:var(--muted);}
+  .doc-row{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--border);transition:background .15s;cursor:pointer;}
+  .doc-row:last-child{border-bottom:none;}
+  .doc-row:hover{background:rgba(255,255,255,0.02);}
+  .trow{transition:background .15s;}
+  .trow:hover{background:rgba(255,255,255,0.02);}
+  .pdot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+  .scroll-y{overflow-y:auto;}
+`;
 
-<div id="bgStars"></div>
+const fmt = (n) => '$' + Number(n).toLocaleString();
 
-<!-- HEADER -->
-<header class="site-header">
-  <a href="#" class="logo">
-    <div class="logo-mark">BI</div>
-    <div class="logo-text">StayVCS</div>
-  </a>
-  <div class="hdr-tagline">Private Banking Policy Designer<br/>Educational Tool · Not a Sale of Insurance</div>
-</header>
+const statusStyle = (s) => {
+  const map = {
+    'Active': { bg: 'rgba(16,185,129,0.1)', color: '#34d399', border: 'rgba(16,185,129,0.25)' },
+    'Active/Drip': { bg: 'rgba(16,185,129,0.1)', color: '#34d399', border: 'rgba(16,185,129,0.25)' },
+    'Executed': { bg: 'rgba(99,102,241,0.1)', color: '#a5b4fc', border: 'rgba(99,102,241,0.25)' },
+    'Pending': { bg: 'rgba(245,158,11,0.1)', color: '#fbbf24', border: 'rgba(245,158,11,0.25)' },
+    'Stable': { bg: 'rgba(16,185,129,0.08)', color: '#6ee7b7', border: 'rgba(16,185,129,0.2)' },
+    'Hearing Scheduled': { bg: 'rgba(99,102,241,0.1)', color: '#a5b4fc', border: 'rgba(99,102,241,0.25)' },
+    'Legal Review': { bg: 'rgba(245,158,11,0.1)', color: '#fbbf24', border: 'rgba(245,158,11,0.25)' },
+    'Asset Migration': { bg: 'rgba(244,63,94,0.1)', color: '#fb7185', border: 'rgba(244,63,94,0.25)' },
+  };
+  return map[s] || { bg: 'rgba(255,255,255,0.05)', color: '#94a3b8', border: 'rgba(255,255,255,0.1)' };
+};
 
-<!-- HERO -->
-<div class="hero">
-  <div class="hero-eyebrow">Infinite Banking Concept · Policy Blueprint Generator</div>
-  <div class="hero-h1">ENGINEER YOUR<br/><span>OWN BANK</span></div>
-  <div class="hero-sub">Answer 6 sections of questions. We generate a precise technical blueprint — using industry-standard terminology — that you hand to a licensed insurance agent to execute without error.</div>
-  <div class="disclaimer-pill">
-    ⚠ Educational design tool only · Not an offer to sell insurance · Consult a licensed agent and tax professional before implementation
+const Pill = ({ label, s }) => {
+  const st = statusStyle(s || label);
+  return (
+    <span className="pill" style={{ background: st.bg, color: st.color, borderColor: st.border }}>
+      <span className="pdot" style={{ background: st.color }} />{label}
+    </span>
+  );
+};
+
+const GlowDot = ({ color, glow }) => (
+  <div style={{ position:'relative', width:10, height:10, flexShrink:0 }}>
+    <div style={{ width:10, height:10, borderRadius:'50%', background:color }} />
+    <div style={{ position:'absolute', inset:-3, borderRadius:'50%', background:glow, animation:'pulse2 2.5s ease-in-out infinite' }} />
   </div>
-</div>
+);
 
-<!-- PROGRESS -->
-<div class="progress-wrap">
-  <div class="progress-bar-track"><div class="progress-bar-fill" id="progressFill"></div></div>
-  <div class="step-labels" id="stepLabels"></div>
-</div>
+const Track = ({ pct }) => (
+  <div className="track"><div className="fill" style={{ width:`${pct}%` }} /></div>
+);
 
-<!-- FORM -->
-<div class="form-wrap" id="formWrap">
+const Counter = ({ target }) => {
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    let s = 0; const steps = 40; const inc = target / steps;
+    const t = setInterval(() => { s += inc; if (s >= target) { setVal(target); clearInterval(t); } else setVal(Math.floor(s)); }, 22);
+    return () => clearInterval(t);
+  }, [target]);
+  return <span>{val.toLocaleString()}</span>;
+};
 
-  <!-- STEP 1: Profile -->
-  <div class="step-panel" id="step-1">
-    <div class="step-header">
-      <div class="step-number">Section 01 of 06</div>
-      <div class="step-title">Your Profile</div>
-      <div class="step-desc">Basic information used to estimate your underwriting class and calculate actuarial parameters. This affects the cost of insurance inside your policy.</div>
+const EditField = ({ value, onSave, prefix='', mono=false }) => {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(String(value));
+  const save = () => { onSave(draft); setEditing(false); };
+  const cancel = () => { setDraft(String(value)); setEditing(false); };
+  if (editing) return (
+    <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+      <input className="editable-field" value={draft} onChange={e=>setDraft(e.target.value)}
+        onKeyDown={e=>{ if(e.key==='Enter') save(); if(e.key==='Escape') cancel(); }} autoFocus />
+      <button onClick={save} style={{ background:'rgba(16,185,129,0.15)', border:'1px solid rgba(16,185,129,0.3)', borderRadius:6, padding:'4px 8px', color:'#34d399', cursor:'pointer' }}><Check size={12}/></button>
+      <button onClick={cancel} style={{ background:'rgba(244,63,94,0.1)', border:'1px solid rgba(244,63,94,0.2)', borderRadius:6, padding:'4px 8px', color:'#fb7185', cursor:'pointer' }}><X size={12}/></button>
     </div>
-
-    <div class="q-block">
-      <div class="q-label">Q 1.1</div>
-      <div class="q-text">What is your current age?</div>
-      <div class="q-hint">Age significantly affects the death benefit required to stay non-MEC. Younger = lower required death benefit for the same premium.</div>
-      <input type="number" id="q_age" placeholder="e.g. 42" min="18" max="75"/>
-      <div class="field-err" id="err_age">Please enter a valid age between 18 and 75.</div>
+  );
+  return (
+    <div style={{ display:'flex', alignItems:'center', gap:8, cursor:'pointer' }} onClick={()=>setEditing(true)} title="Click to edit">
+      <span style={{ fontFamily: mono?'var(--font-m)':'var(--font-d)', fontStyle: mono?'normal':'italic', fontSize: mono?14:22, color:'white' }}>
+        {prefix}{typeof value==='number'?value.toLocaleString():value}
+      </span>
+      <Edit3 size={11} style={{ color:'var(--muted)', opacity:0.6 }}/>
     </div>
+  );
+};
 
-    <div class="q-block">
-      <div class="q-label">Q 1.2</div>
-      <div class="q-text">What is your biological sex?</div>
-      <div class="q-hint">Used in actuarial mortality tables. Affects cost of insurance calculations.</div>
-      <div class="toggle-row" id="q_gender">
-        <button class="toggle-btn" onclick="selectToggle('q_gender',this,'Male')">Male</button>
-        <button class="toggle-btn" onclick="selectToggle('q_gender',this,'Female')">Female</button>
-      </div>
-      <div class="field-err" id="err_gender">Please select your biological sex.</div>
-    </div>
+const SYSTEM_PROMPT = `You are the VCS Legacy Advisor — an expert AI assistant embedded inside the VCS Life Legacy Portal for a disabled veteran. You have deep knowledge of:
+- SSDI Social Security disability benefits, back-pay calculations, the Grid Rule, and age-55 eligibility pivots
+- Military CRSC (Combat-Related Special Compensation) retroactive pay and litigation strategy
+- Infinite Banking Concept (IBC) using Universal Life Insurance, MEC compliance, 7-pay rules
+- Trust structures: irrevocable trusts, spendthrift provisions, Tennessee Investment Services Trust (TIST)
+- Shelf corporations, clean EINs, SAM.gov registration, SDVOSB veteran set-aside contracting
+- Tennessee state procurement, GO-DBE certification, government bid strategy
+- Veteran-owned small business contracting, proposal writing, bid strategy
 
-    <div class="q-block">
-      <div class="q-label">Q 1.3</div>
-      <div class="q-text">Do you currently use tobacco products?</div>
-      <div class="q-hint">Tobacco use can increase the cost of insurance by 2–3x, significantly impacting cash value efficiency.</div>
-      <div class="toggle-row" id="q_tobacco">
-        <button class="toggle-btn" onclick="selectToggle('q_tobacco',this,'No')">No — Non-Tobacco</button>
-        <button class="toggle-btn" onclick="selectToggle('q_tobacco',this,'Yes')">Yes — Tobacco User</button>
-      </div>
-      <div class="field-err" id="err_tobacco">Please select tobacco status.</div>
-    </div>
+Be concise, strategic, and direct. The user is Vence — a disabled veteran with 6 spinal screws (L4-L5 and C4-C5), 0% physical capacity, 100% administrative capacity. He is building a generational wealth system for his 4 children via trust-owned contracts, family banking policies, and disability back-pay capital deployment. Speak to him as a trusted advisor. Keep responses under 200 words unless depth is needed. Use plain language.`;
 
-    <div class="q-block">
-      <div class="q-label">Q 1.4</div>
-      <div class="q-text">How would you estimate your current health?</div>
-      <div class="q-hint">This estimates your likely underwriting classification, which determines your cost of insurance. Higher ratings = more efficient cash value growth.</div>
-      <div class="choice-grid">
-        <div class="choice-card" onclick="selectCard('q_health',this,'Super Preferred — Excellent health, no conditions, ideal vitals')">
-          <div class="cc-title">Excellent</div>
-          <div class="cc-desc">No conditions, ideal vitals, clean family history. Likely Super Preferred rating.</div>
+const AIAdvisor = () => {
+  const [messages, setMessages] = useState([
+    { role:'assistant', content:"I'm your VCS Legacy Advisor. Ask me about your SSDI hearing, CRSC timeline, trust strategy, family bank structure, or bid pipeline. What do you need to know?" }
+  ]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const bottomRef = useRef(null);
+  const QUICK = ["Explain the Grid Rule and March 2026","How should I deploy the SSDI back-pay?","What's the fastest path to SDVOSB cert?","Explain the drip funding strategy"];
+
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior:'smooth' }); }, [messages, loading]);
+
+  const send = useCallback(async (text) => {
+    const q = (text || input).trim(); if (!q) return;
+    setInput('');
+    const updated = [...messages, { role:'user', content:q }];
+    setMessages(updated); setLoading(true);
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000, system:SYSTEM_PROMPT, messages: updated.map(m=>({role:m.role,content:m.content})) })
+      });
+      const data = await res.json();
+      const reply = data.content?.find(b=>b.type==='text')?.text || 'Unable to respond.';
+      setMessages(prev=>[...prev,{role:'assistant',content:reply}]);
+    } catch { setMessages(prev=>[...prev,{role:'assistant',content:'Connection error. Please try again.'}]); }
+    setLoading(false);
+  }, [input, messages]);
+
+  return (
+    <div style={{ display:'flex', flexDirection:'column', height:'100%' }}>
+      <div style={{ padding:'20px 24px 16px', borderBottom:'1px solid var(--border)', flexShrink:0 }}>
+        <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:4 }}>
+          <div style={{ padding:8, borderRadius:10, background:'rgba(99,102,241,0.12)', border:'1px solid rgba(99,102,241,0.25)' }}>
+            <Sparkles size={15} style={{ color:'#818cf8' }}/>
+          </div>
+          <div>
+            <div style={{ fontFamily:'var(--font-h)', fontWeight:700, fontSize:14, color:'white' }}>VCS Legacy Advisor</div>
+            <div style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.12em' }}>Powered by Claude · Context-Aware</div>
+          </div>
+          <div style={{ marginLeft:'auto', display:'flex', alignItems:'center', gap:6 }}>
+            <div className="pdot" style={{ background:'#10b981', animation:'pulse2 2s infinite' }}/>
+            <span style={{ fontFamily:'var(--font-m)', fontSize:9, color:'#34d399', textTransform:'uppercase', letterSpacing:'0.1em' }}>Live</span>
+          </div>
         </div>
-        <div class="choice-card" onclick="selectCard('q_health',this,'Preferred — Good health, minor/controlled conditions')">
-          <div class="cc-title">Good</div>
-          <d
+        <div style={{ display:'flex', flexWrap:'wrap', gap:6, marginTop:10 }}>
+          {QUICK.map(q=>(
+            <button key={q} onClick={()=>send(q)} style={{ fontFamily:'var(--font-m)', fontSize:10, padding:'5px 10px', borderRadius:8, background:'rgba(255,255,255,0.03)', border:'1px solid var(--border2)', color:'var(--muted)', cursor:'pointer' }}>{q}</button>
+          ))}
+        </div>
+      </div>
+      <div className="scroll-y" style={{ flex:1, padding:'20px 24px', display:'flex', flexDirection:'column', gap:14 }}>
+        {messages.map((m,i)=>(
+          <div key={i} className={m.role==='user'?'chat-bubble-user':'chat-bubble-ai'} style={{ animation:'fadeUp .3s ease both' }}>
+            {m.role==='assistant'&&<div style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:8 }}>VCS Advisor</div>}
+            <div style={{ whiteSpace:'pre-wrap', lineHeight:1.7 }}>{m.content}</div>
+          </div>
+        ))}
+        {loading&&(
+          <div className="chat-bubble-ai">
+            <div style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:10 }}>VCS Advisor</div>
+            <div style={{ display:'flex', gap:6 }}>
+              {[0,1,2].map(i=><div key={i} style={{ width:6, height:6, borderRadius:'50%', background:'#6366f1', animation:`pulse2 1.2s ease-in-out ${i*0.2}s infinite` }}/>)}
+            </div>
+          </div>
+        )}
+        <div ref={bottomRef}/>
+      </div>
+      <div style={{ padding:'14px 24px 20px', borderTop:'1px solid var(--border)', flexShrink:0 }}>
+        <div style={{ display:'flex', gap:10, alignItems:'flex-end' }}>
+          <textarea className="chat-input" rows={2} placeholder="Ask about your trust, bids, SSDI, or family bank…"
+            value={input} onChange={e=>setInput(e.target.value)}
+            onKeyDown={e=>{ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();} }}/>
+          <button onClick={()=>send()} disabled={!input.trim()||loading}
+            style={{ padding:'10px 14px', borderRadius:10, background:input.trim()?'rgba(99,102,241,0.8)':'rgba(255,255,255,0.04)', border:'1px solid rgba(99,102,241,0.3)', color:input.trim()?'white':'var(--muted)', cursor:input.trim()?'pointer':'default', flexShrink:0, transition:'all .2s' }}>
+            <Send size={15}/>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const Overview = ({ data, setData }) => {
+  const total = useMemo(()=>data.awards.reduce((a,c)=>a+c.estimated,0),[data.awards]);
+  const updateAward = (id,field,val) => setData(d=>({...d,awards:d.awards.map(a=>a.id===id?{...a,[field]:isNaN(val)?val:Number(val)}:a)}));
+  return (
+    <div style={{ display:'flex', flexDirection:'column', gap:24 }}>
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:14 }}>
+        {[
+          { label:'Trust Capital Target', val:total, isMoney:true, Icon:Landmark, color:'#818cf8', sub:'Projected 2026' },
+          { label:'Family Bank Total', val:50000, isMoney:true, Icon:Shield, color:'#34d399', sub:'4 Active Policies' },
+          { label:'Contract Pipeline', val:'3 Active', isMoney:false, Icon:Briefcase, color:'#fbbf24', sub:'SDVOSB Set-Asides' },
+          { label:'Health Status', val:'Surgical', isMoney:false, Icon:Activity, color:'#fb7185', sub:'6 Screws · 0% Physical' },
+        ].map(({label,val,isMoney,Icon,color,sub},i)=>(
+          <div key={i} className={`glass card fade-up d${i+1}`} style={{ padding:'20px 22px' }}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:16 }}>
+              <div style={{ padding:8, borderRadius:10, background:`${color}18`, border:`1px solid ${color}30` }}>
+                <Icon size={15} style={{ color }}/>
+              </div>
+              <span style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.1em' }}>{sub}</span>
+            </div>
+            <div style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.1em', marginBottom:5 }}>{label}</div>
+            <div style={{ fontFamily:'var(--font-d)', fontStyle:'italic', fontSize:22, color:'white' }}>
+              {isMoney?<>${''.concat()}<Counter target={val}/></>:val}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ display:'grid', gridTemplateColumns:'1fr 310px', gap:18 }}>
+        <div className="glass fade-up d3" style={{ borderRadius:20, overflow:'hidden' }}>
+          <div style={{ padding:'16px 22px', borderBottom:'1px solid var(--border)', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+            <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+              <Clock size={15} style={{ color:'#818cf8' }}/>
+              <span style={{ fontFamily:'var(--font-h)', fontWeight:700, fontSize:13, color:'white' }}>Adjudication & Funding Timeline</span>
+            </div>
+            <span className="pill" style={{ background:'rgba(99,102,241,0.1)', color:'#a5b4fc', borderColor:'rgba(99,102,241,0.2)' }}>March 2026 Focus</span>
+          </div>
+          <div style={{ padding:'22px 22px 18px' }}>
+            <div style={{ position:'relative' }}>
+              <div style={{ position:'absolute', left:5, top:12, bottom:12, width:1, background:'linear-gradient(to bottom,rgba(255,255,255,0.08),transparent)' }}/>
+              {data.awards.map((a,i)=>(
+                <div key={a.id} className={`fade-up d${i+2}`} style={{ position:'relative', paddingLeft:28, paddingBottom:i<data.awards.length-1?26:0 }}>
+                  <div style={{ position:'absolute', left:0, top:4 }}><GlowDot color={a.color} glow={a.glow}/></div>
+                  <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', padding:'14px 16px', borderRadius:12, background:'rgba(255,255,255,0.02)', border:'1px solid var(--border)' }}>
+                    <div>
+                      <EditField value={a.name} onSave={v=>updateAward(a.id,'name',v)} mono/>
+                      <div style={{ marginTop:4 }}><Pill label={a.status}/></div>
+                      <div style={{ display:'flex', alignItems:'center', gap:6, marginTop:8, fontFamily:'var(--font-m)', fontSize:10, color:'var(--muted)' }}>
+                        <Calendar size={9}/> {a.date}
+                      </div>
+                    </div>
+                    <div style={{ textAlign:'right', minWidth:110 }}>
+                      <EditField value={a.estimated} onSave={v=>updateAward(a.id,'estimated',v)} prefix="$"/>
+                      <div style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.1em', marginTop:3 }}>Escrow Target</div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
+          <div className="glass fade-up d4" style={{ borderRadius:20, padding:'20px 20px' }}>
+            <div style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:14 }}>Entity Chain</div>
+            {[
+              { label:'TIST (Trust)', sub:'Irrevocable · Spendthrift', Icon:Lock, color:'#818cf8', border:'rgba(99,102,241,0.25)', bg:'rgba(99,102,241,0.07)' },
+              { label:'Shelf Corp', sub:'Clean EIN · Trust-Owned', Icon:Building2, color:'#fbbf24', border:'rgba(245,158,11,0.25)', bg:'rgba(245,158,11,0.07)' },
+              { label:'SDVOSB Assets', sub:'Contracts · Policies · RE', Icon:Shield, color:'#34d399', border:'rgba(16,185,129,0.25)', bg:'rgba(16,185,129,0.07)' },
+            ].map(({label,sub,Icon,color,border,bg},i)=>(
+              <div key={i}>
+                <div style={{ padding:'12px 14px', borderRadius:10, background:bg, border:`1px solid ${border}` }}>
+                  <div style={{ display:'flex', alignItems:'center', gap:7, marginBottom:3 }}>
+                    <Icon size={12} style={{ color }}/><span style={{ fontFamily:'var(--font-h)', fontWeight:600, fontSize:12, color:'white' }}>{label}</span>
+                  </div>
+                  <p style={{ fontFamily:'var(--font-m)', fontSize:9, color:'rgba(255,255,255,0.35)', letterSpacing:'0.04em' }}>{sub}</p>
+                </div>
+                {i<2&&<div style={{ display:'flex', justifyContent:'center', padding:'4px 0' }}><ChevronRight size={11} style={{ color:'var(--border2)', transform:'rotate(90deg)' }}/></div>}
+              </div>
+            ))}
+          </div>
+          <div className="glass fade-up d5" style={{ borderRadius:20, padding:'18px 20px' }}>
+            <div style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:12 }}>Next-Gen Managers</div>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+              {[1,2,3,4].map(c=>(
+                <div key={c} style={{ padding:'10px 12px', borderRadius:10, background:'rgba(255,255,255,0.02)', border:'1px solid var(--border)', textAlign:'center' }}>
+                  <div style={{ width:32, height:32, borderRadius:'50%', background:'rgba(99,102,241,0.12)', border:'1px solid rgba(99,102,241,0.2)', margin:'0 auto 6px', display:'flex', alignItems:'center', justifyContent:'center' }}>
+                    <span style={{ fontFamily:'var(--font-m)', fontSize:10, color:'#818cf8', fontWeight:600 }}>C{c}</span>
+                  </div>
+                  <div style={{ fontFamily:'var(--font-h)', fontSize:10, fontWeight:600, color:'white' }}>Child {c}</div>
+                  <div style={{ fontFamily:'var(--font-m)', fontSize:8, color:'var(--muted)', marginTop:1 }}>VCS Manager</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const Bidding = ({ data, setData }) => {
+  const total = data.liveBids.reduce((a,c)=>a+c.value,0);
+  const updateBid = (id,field,val) => setData(d=>({...d,liveBids:d.liveBids.map(b=>b.id===id?{...b,[field]:isNaN(Number(val))?val:Number(val)}:b)}));
+  return (
+    <div style={{ display:'flex', flexDirection:'column', gap:22 }}>
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-end' }} className="fade-up">
+        <div>
+          <div style={{ fontFamily:'var(--font-m)', fontSize:10, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.14em', marginBottom:4 }}>VCS BidReady Engine</div>
+          <h2 style={{ fontFamily:'var(--font-d)', fontStyle:'italic', fontSize:30, color:'white' }}>Bidding Command</h2>
+        </div>
+        <span className="pill" style={{ background:'rgba(16,185,129,0.1)', color:'#34d399', borderColor:'rgba(16,185,129,0.25)' }}>
+          <div className="pdot" style={{ background:'#34d399', animation:'pulse2 2s infinite' }}/> Scanner Active
+        </span>
+      </div>
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12 }} className="fade-up d2">
+        {[{label:'SAM.gov',val:'Active',color:'#34d399'},{label:'SDVOSB Cert',val:'Pending',color:'#fbbf24'},{label:'TN GO-DBE',val:'Active',color:'#34d399'},{label:'Pipeline Total',val:fmt(total),color:'#818cf8'}].map(({label,val,color},i)=>(
+          <div key={i} className="glass" style={{ borderRadius:12, padding:'14px 16px' }}>
+            <div style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.1em', marginBottom:5 }}>{label}</div>
+            <div style={{ fontFamily:'var(--font-h)', fontWeight:700, fontSize:14, color }}>{val}</div>
+          </div>
+        ))}
+      </div>
+      <div className="glass fade-up d3" style={{ borderRadius:20, overflow:'hidden' }}>
+        <div style={{ padding:'16px 22px', borderBottom:'1px solid var(--border)', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+          <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+            <Zap size={13} style={{ color:'#fbbf24' }}/>
+            <span style={{ fontFamily:'var(--font-h)', fontWeight:700, fontSize:13, color:'white' }}>Target Solicitations</span>
+          </div>
+          <span style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.1em' }}>Synced · Tennessee Bid Scanner</span>
+        </div>
+        <table style={{ width:'100%', borderCollapse:'collapse' }}>
+          <thead>
+            <tr style={{ borderBottom:'1px solid var(--border)' }}>
+              {['Agency','Project','Est. Value','Deadline','Type',''].map((h,i)=>(
+                <th key={i} style={{ padding:'10px 20px', textAlign:'left', fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.1em', fontWeight:500 }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {data.liveBids.map((bid,i)=>(
+              <tr key={bid.id} className={`trow fade-up d${i+3}`} style={{ borderBottom:'1px solid var(--border)' }}>
+                <td style={{ padding:'16px 20px', fontSize:12, fontWeight:600, color:'white' }}>{bid.agency}</td>
+                <td style={{ padding:'16px 20px', fontSize:12, color:'rgba(255,255,255,0.5)' }}>{bid.title}</td>
+                <td style={{ padding:'16px 20px' }}><EditField value={bid.value} onSave={v=>updateBid(bid.id,'value',v)} prefix="$" mono/></td>
+                <td style={{ padding:'16px 20px', fontFamily:'var(--font-m)', fontSize:11, color:'rgba(255,255,255,0.4)' }}>{bid.deadline}</td>
+                <td style={{ padding:'16px 20px' }}>
+                  <span className="pill" style={{ background:`${bid.statusColor}18`, color:bid.statusColor, borderColor:`${bid.statusColor}30` }}>{bid.type}</span>
+                </td>
+                <td style={{ padding:'16px 20px' }}>
+                  <button style={{ background:'transparent', border:'none', color:'#818cf8', cursor:'pointer', display:'flex', alignItems:'center', gap:3, fontSize:11, fontFamily:'var(--font-h)', fontWeight:600 }}>
+                    Specs <ChevronRight size={12}/>
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div style={{ padding:'12px 22px', borderTop:'1px solid var(--border)', textAlign:'center' }}>
+          <span style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)' }}>
+            SAM.gov Entity: <span style={{ color:'rgba(255,255,255,0.4)' }}>VCS-772-LGCY</span>
+            <span style={{ margin:'0 12px', color:'var(--border2)' }}>|</span>
+            SDVOSB: <span style={{ color:'#34d399' }}>Verified Active</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const FamilyBank = ({ data, setData }) => {
+  const updatePolicy = (id,field,val) => setData(d=>({...d,policies:d.policies.map(p=>p.id===id?{...p,[field]:isNaN(Number(val))?val:Number(val)}:p)}));
+  return (
+    <div style={{ display:'flex', flexDirection:'column', gap:22 }}>
+      <div className="glass2 fade-up" style={{ borderRadius:24, padding:'36px 36px', position:'relative', overflow:'hidden', background:'linear-gradient(135deg,rgba(99,102,241,0.1) 0%,rgba(16,185,129,0.05) 100%)' }}>
+        <div style={{ position:'absolute', inset:0, background:'radial-gradient(ellipse 65% 75% at 85% 40%,rgba(99,102,241,0.12) 0%,transparent 55%)', pointerEvents:'none' }}/>
+        <div style={{ position:'relative', zIndex:1 }}>
+          <div style={{ fontFamily:'var(--font-m)', fontSize:10, color:'rgba(165,180,252,0.6)', textTransform:'uppercase', letterSpacing:'0.15em', marginBottom:8 }}>Infinite Banking Concept · IBC</div>
+          <h2 style={{ fontFamily:'var(--font-d)', fontStyle:'italic', fontSize:38, color:'white', marginBottom:10 }}>The Family Bank</h2>
+          <p style={{ fontSize:13, color:'rgba(255,255,255,0.45)', maxWidth:500, lineHeight:1.7 }}>Back-pay capital flows into 4 Universal Life policies via a controlled PDA Drip, creating a private borrowing reserve that is tax-free, creditor-protected, and generationally transferable.</p>
+          <div style={{ display:'flex', gap:12, marginTop:24, flexWrap:'wrap' }}>
+            {[['MEC Status','7-Pay Compliant'],['Loan Type','Tax-Free'],['Beneficiaries','4 Children'],['Min Crediting','5.45%']].map(([l,v])=>(
+              <div key={l} style={{ padding:'10px 18px', borderRadius:10, background:'rgba(0,0,0,0.3)', border:'1px solid rgba(255,255,255,0.08)', backdropFilter:'blur(12px)' }}>
+                <div style={{ fontFamily:'var(--font-m)', fontSize:8, color:'rgba(255,255,255,0.3)', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:3 }}>{l}</div>
+                <div style={{ fontFamily:'var(--font-h)', fontWeight:600, fontSize:13, color:'white' }}>{v}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <Shield size={280} style={{ position:'absolute', right:'-6%', bottom:'-20%', opacity:0.04 }}/>
+      </div>
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:14 }}>
+        {data.policies.map((p,i)=>(
+          <div key={p.id} className={`glass card fade-up d${i+2}`} style={{ padding:'20px 20px' }}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:18 }}>
+              <div style={{ padding:8, borderRadius:10, background:'rgba(99,102,241,0.1)', border:'1px solid rgba(99,102,241,0.2)' }}>
+                <FileCheck size={14} style={{ color:'#818cf8' }}/>
+              </div>
+              <Pill label={p.status} s={p.status}/>
+            </div>
+            <div style={{ fontFamily:'var(--font-h)', fontWeight:600, fontSize:12, color:'white', marginBottom:2 }}>{p.name}</div>
+            <div style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', marginBottom:18, textTransform:'uppercase', letterSpacing:'0.08em' }}>Policy {p.policyId}</div>
+            <div style={{ marginBottom:6 }}>
+              <div style={{ display:'flex', justifyContent:'space-between', marginBottom:6 }}>
+                <span style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.08em' }}>Cash Value</span>
+                <EditField value={p.cashValue} onSave={v=>updatePolicy(p.id,'cashValue',v)} prefix="$" mono/>
+              </div>
+              <Track pct={p.pct}/>
+            </div>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', paddingTop:12, borderTop:'1px solid var(--border)' }}>
+              <span style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.08em' }}>Loan Available</span>
+              <span style={{ fontFamily:'var(--font-m)', fontWeight:500, fontSize:14, color:'#34d399' }}>{fmt(p.loanAvailable)}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const Health = ({ data }) => (
+  <div style={{ display:'flex', flexDirection:'column', gap:22 }}>
+    <div className="fade-up">
+      <div style={{ fontFamily:'var(--font-m)', fontSize:10, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.14em', marginBottom:4 }}>Medical & Disability</div>
+      <h2 style={{ fontFamily:'var(--font-d)', fontStyle:'italic', fontSize:30, color:'white' }}>Health & Hardware</h2>
+    </div>
+    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:18 }}>
+      <div className="glass fade-up d2" style={{ borderRadius:20, padding:24, background:'linear-gradient(135deg,rgba(244,63,94,0.05) 0%,transparent 60%)' }}>
+        <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:20 }}>
+          <div style={{ padding:8, borderRadius:10, background:'rgba(244,63,94,0.1)', border:'1px solid rgba(244,63,94,0.25)' }}>
+            <HeartPulse size={15} style={{ color:'#fb7185' }}/>
+          </div>
+          <span style={{ fontFamily:'var(--font-h)', fontWeight:700, fontSize:13, color:'white' }}>Spinal Hardware Profile</span>
+        </div>
+        {data.healthItems.map((item,i)=>(
+          <div key={i} style={{ padding:'14px 16px', borderRadius:12, background:'rgba(255,255,255,0.02)', border:'1px solid var(--border)', marginBottom:i<data.healthItems.length-1?10:0 }}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:6 }}>
+              <span style={{ fontFamily:'var(--font-h)', fontWeight:600, fontSize:13, color:'white' }}>{item.region}</span>
+              <Pill label={item.status} s={item.status}/>
+            </div>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+              <span style={{ fontFamily:'var(--font-m)', fontSize:11, color:'rgba(255,255,255,0.4)' }}>{item.notes}</span>
+              <span style={{ fontFamily:'var(--font-d)', fontStyle:'italic', fontSize:28, color:'#fb7185' }}>{item.screws}</span>
+            </div>
+            <div style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.1em', textAlign:'right' }}>Screws</div>
+          </div>
+        ))}
+        <div style={{ marginTop:16, padding:'12px 16px', borderRadius:10, background:'rgba(244,63,94,0.06)', border:'1px solid rgba(244,63,94,0.15)' }}>
+          <div style={{ fontFamily:'var(--font-m)', fontSize:9, color:'rgba(251,113,133,0.7)', textTransform:'uppercase', letterSpacing:'0.12em', marginBottom:4 }}>Total Hardware</div>
+          <div style={{ fontFamily:'var(--font-d)', fontStyle:'italic', fontSize:32, color:'#fb7185' }}>6 Screws</div>
+          <div style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', marginTop:2 }}>Permanent surgical hardware · No further intervention required</div>
+        </div>
+      </div>
+      <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
+        <div className="glass fade-up d3" style={{ borderRadius:20, padding:22 }}>
+          <div style={{ fontFamily:'var(--font-m)', fontSize:10, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.1em', marginBottom:14 }}>Work Capacity Profile</div>
+          {[{label:'Physical Labor',pct:0,color:'#f43f5e'},{label:'Administrative',pct:100,color:'#10b981'},{label:'Contract Management',pct:100,color:'#6366f1'},{label:'Strategic Planning',pct:100,color:'#f59e0b'}].map(({label,pct,color})=>(
+            <div key={label} style={{ marginBottom:14 }}>
+              <div style={{ display:'flex', justifyContent:'space-between', marginBottom:6 }}>
+                <span style={{ fontFamily:'var(--font-h)', fontSize:12, color:'rgba(255,255,255,0.6)' }}>{label}</span>
+                <span style={{ fontFamily:'var(--font-m)', fontSize:11, fontWeight:500, color }}>{pct}%</span>
+              </div>
+              <div className="track"><div style={{ height:'100%', borderRadius:100, background:color, width:`${pct}%`, transition:'width 1.2s cubic-bezier(.22,1,.36,1)' }}/></div>
+            </div>
+          ))}
+        </div>
+        <div className="glass fade-up d4" style={{ borderRadius:20, padding:22, background:'linear-gradient(135deg,rgba(99,102,241,0.05) 0%,transparent 60%)' }}>
+          <div style={{ fontFamily:'var(--font-m)', fontSize:10, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.1em', marginBottom:14 }}>SSDI Grid Rule Trigger</div>
+          <div style={{ display:'flex', gap:12, flexWrap:'wrap' }}>
+            {[{label:'Age Trigger',val:'55',note:'March 12, 2026',color:'#818cf8'},{label:'Education Level',val:'HS+',note:'Grid-favorable',color:'#34d399'},{label:'Past Work',val:'Skilled',note:'Non-transferable',color:'#fbbf24'}].map(({label,val,note,color})=>(
+              <div key={label} style={{ flex:1, padding:'12px 14px', borderRadius:10, background:'rgba(255,255,255,0.02)', border:'1px solid var(--border)', minWidth:80 }}>
+                <div style={{ fontFamily:'var(--font-m)', fontSize:8, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.1em', marginBottom:4 }}>{label}</div>
+                <div style={{ fontFamily:'var(--font-d)', fontStyle:'italic', fontSize:24, color }}>{val}</div>
+                <div style={{ fontFamily:'var(--font-m)', fontSize:9, color:'rgba(255,255,255,0.3)', marginTop:2 }}>{note}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+const TrustRegistry = ({ data }) => (
+  <div style={{ display:'flex', flexDirection:'column', gap:22 }}>
+    <div className="fade-up" style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-end' }}>
+      <div>
+        <div style={{ fontFamily:'var(--font-m)', fontSize:10, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.14em', marginBottom:4 }}>TIST · Tennessee Investment Services Trust</div>
+        <h2 style={{ fontFamily:'var(--font-d)', fontStyle:'italic', fontSize:30, color:'white' }}>Trust Registry</h2>
+      </div>
+      <Pill label="Secure Vault" s="Active"/>
+    </div>
+    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:12 }} className="fade-up d2">
+      {[{label:'Trust Type',val:'Irrevocable',Icon:Lock,color:'#818cf8'},{label:'Spendthrift',val:'Active',Icon:Shield,color:'#34d399'},{label:'Beneficiaries',val:'4 Children',Icon:UserPlus,color:'#fbbf24'}].map(({label,val,Icon,color})=>(
+        <div key={label} className="glass" style={{ borderRadius:14, padding:'16px 18px', display:'flex', alignItems:'center', gap:12 }}>
+          <div style={{ padding:8, borderRadius:9, background:`${color}18`, border:`1px solid ${color}28`, flexShrink:0 }}>
+            <Icon size={14} style={{ color }}/>
+          </div>
+          <div>
+            <div style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.1em', marginBottom:2 }}>{label}</div>
+            <div style={{ fontFamily:'var(--font-h)', fontWeight:700, fontSize:13, color:'white' }}>{val}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+    <div className="glass fade-up d3" style={{ borderRadius:20, overflow:'hidden' }}>
+      <div style={{ padding:'16px 22px', borderBottom:'1px solid var(--border)', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+          <BookOpen size={13} style={{ color:'#818cf8' }}/>
+          <span style={{ fontFamily:'var(--font-h)', fontWeight:700, fontSize:13, color:'white' }}>Document Vault</span>
+        </div>
+        <span style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.1em' }}>{data.trustDocs.length} Documents</span>
+      </div>
+      {data.trustDocs.map((doc,i)=>(
+        <div key={doc.id} className={`doc-row fade-up d${Math.min(i+2,6)}`}>
+          <div style={{ padding:9, borderRadius:9, background:'rgba(99,102,241,0.08)', border:'1px solid rgba(99,102,241,0.15)', flexShrink:0 }}>
+            <FileText size={13} style={{ color:'#818cf8' }}/>
+          </div>
+          <div style={{ flex:1 }}>
+            <div style={{ fontFamily:'var(--font-h)', fontWeight:600, fontSize:13, color:'white', marginBottom:2 }}>{doc.name}</div>
+            <div style={{ display:'flex', gap:10, alignItems:'center' }}>
+              <span style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.08em' }}>{doc.type}</span>
+              <span style={{ color:'var(--border2)', fontSize:10 }}>·</span>
+              <span style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)' }}>{doc.date}</span>
+            </div>
+          </div>
+          <Pill label={doc.status} s={doc.status}/>
+          <ChevronRight size={14} style={{ color:'var(--muted)' }}/>
+        </div>
+      ))}
+    </div>
+    <div className="glass fade-up d5" style={{ borderRadius:16, padding:'18px 20px', background:'rgba(99,102,241,0.04)', borderColor:'rgba(99,102,241,0.15)' }}>
+      <div style={{ display:'flex', gap:10, alignItems:'flex-start' }}>
+        <Scale size={14} style={{ color:'#818cf8', flexShrink:0, marginTop:2 }}/>
+        <div>
+          <div style={{ fontFamily:'var(--font-h)', fontWeight:600, fontSize:12, color:'#a5b4fc', marginBottom:4 }}>Legal Note</div>
+          <p style={{ fontFamily:'var(--font-m)', fontSize:10, color:'rgba(255,255,255,0.35)', lineHeight:1.7, letterSpacing:'0.02em' }}>
+            The Tennessee Investment Services Trust (TIST) is structured as an irrevocable trust with spendthrift provisions to shield SSDI and CRSC back-pay awards from creditor claims. All shelf corporation equity, policy cash values, and SDVOSB contracts flow through the trust hierarchy. Beneficiary distributions are managed by next-generation managers (Children 1–4).
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+export default function App() {
+  const [tab, setTab] = useState('overview');
+  const [data, setData] = useState(DEFAULT_DATA);
+  const [aiOpen, setAiOpen] = useState(false);
+  const navItems = [
+    { id:'overview', label:'Legacy Overview', Icon:TrendingUp },
+    { id:'bidding',  label:'Bidding Engine',  Icon:Briefcase },
+    { id:'bank',     label:'The Family Bank', Icon:Building2 },
+    { id:'health',   label:'Health & Hardware',Icon:Activity },
+    { id:'trust',    label:'Trust Registry',  Icon:FileText },
+  ];
+  const renderTab = () => {
+    if(tab==='overview') return <Overview data={data} setData={setData}/>;
+    if(tab==='bidding')  return <Bidding data={data} setData={setData}/>;
+    if(tab==='bank')     return <FamilyBank data={data} setData={setData}/>;
+    if(tab==='health')   return <Health data={data}/>;
+    if(tab==='trust')    return <TrustRegistry data={data}/>;
+  };
+  return (
+    <>
+      <style>{CSS}</style>
+      <div className="mesh"/><div className="grain"/>
+      <div style={{ display:'flex', height:'100vh', overflow:'hidden', position:'relative', zIndex:1 }}>
+        <nav style={{ width:232, background:'rgba(2,4,8,0.92)', borderRight:'1px solid rgba(255,255,255,0.06)', display:'flex', flexDirection:'column', backdropFilter:'blur(24px)', flexShrink:0 }}>
+          <div style={{ padding:'26px 20px 20px' }}>
+            <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:32 }}>
+              <div style={{ width:38, height:38, borderRadius:11, background:'linear-gradient(135deg,#4338ca,#6366f1)', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 4px 24px rgba(99,102,241,0.35)' }}>
+                <Shield size={18} style={{ color:'white' }}/>
+              </div>
+              <div>
+                <div style={{ fontFamily:'var(--font-h)', fontWeight:800, fontSize:16, color:'white', lineHeight:1 }}>VCS Life</div>
+                <div style={{ fontFamily:'var(--font-m)', fontSize:8, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.2em', marginTop:3 }}>4-Pillar Legacy</div>
+              </div>
+            </div>
+            <div style={{ fontFamily:'var(--font-m)', fontSize:8, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.14em', marginBottom:8, paddingLeft:4 }}>Navigation</div>
+            <div style={{ display:'flex', flexDirection:'column', gap:3 }}>
+              {navItems.map(({id,label,Icon})=>(
+                <button key={id} className={`nav-btn ${tab===id?'on':''}`} onClick={()=>setTab(id)}>
+                  <Icon size={14}/> {label}
+                </button>
+              ))}
+            </div>
+            <div style={{ marginTop:16 }}>
+              <button className={`nav-btn ${aiOpen?'on':''}`} onClick={()=>setAiOpen(v=>!v)}
+                style={{ background:aiOpen?'rgba(99,102,241,0.1)':'rgba(99,102,241,0.04)', borderColor:aiOpen?'rgba(99,102,241,0.3)':'rgba(99,102,241,0.15)', color:aiOpen?'#818cf8':'rgba(165,180,252,0.5)' }}>
+                <Sparkles size={14} style={{ color:'#818cf8' }}/> Legacy Advisor AI
+              </button>
+            </div>
+          </div>
+          <div style={{ flex:1 }}/>
+          <div style={{ padding:'16px 20px 20px', borderTop:'1px solid rgba(255,255,255,0.05)' }}>
+            <div style={{ padding:'14px 14px', borderRadius:12, background:'rgba(245,158,11,0.05)', border:'1px solid rgba(245,158,11,0.15)', marginBottom:10 }}>
+              <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:4 }}>
+                <div className="pdot" style={{ background:'#f59e0b', animation:'pulse2 2s infinite' }}/>
+                <span style={{ fontFamily:'var(--font-m)', fontSize:8, color:'#f59e0b', textTransform:'uppercase', letterSpacing:'0.12em', fontWeight:600 }}>Priority Date</span>
+              </div>
+              <div style={{ fontFamily:'var(--font-h)', fontWeight:700, fontSize:13, color:'white', marginBottom:2 }}>March 12, 2026</div>
+              <div style={{ fontFamily:'var(--font-m)', fontSize:9, color:'var(--muted)', lineHeight:1.4 }}>SSDI Hearing · Age 55 Grid Pivot</div>
+            </div>
+            <div style={{ display:'flex', alignItems:'center', gap:8, padding:'0 4px' }}>
+              <div className="pdot" style={{ background:'#10b981', animation:'pulse2 2.5s infinite' }}/>
+              <span style={{ fontFamily:'var(--font-m)', fontSize:8, color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.12em' }}>Safe Mode · TIST Protected</span>
+            </div>
+          </div>
+        </nav>
+        <div style={{ flex:1, display:'flex', overflow:'hidden' }}>
+          <main style={{ flex:1, overflowY:'auto', background:'var(--bg)' }}>
+            <header style={{ height:54, borderBottom:'1px solid rgba(255,255,255,0.05)', display:'flex', alignItems:'center', justifyContent:'space-between', padding:'0 30px', background:'rgba(2,4,8,0.8)', backdropFilter:'blur(20px)', position:'sticky', top:0, zIndex:40 }}>
+              <div style={{ display:'flex', alignItems:'center', gap:18 }}>
+                <div style={{ fontFamily:'var(--font-m)', fontSize:10 }}>
+                  <span style={{ color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.1em' }}>Entity</span>
+                  <span style={{ color:'#818cf8', marginLeft:8 }}>VCS-LEGACY-TIST-772</span>
+                </div>
+                <div style={{ width:1, height:12, background:'rgba(255,255,255,0.08)' }}/>
+                <div style={{ fontFamily:'var(--font-m)', fontSize:10 }}>
+                  <span style={{ color:'var(--muted)', textTransform:'uppercase', letterSpacing:'0.1em' }}>Structure</span>
+                  <span style={{ color:'rgba(255,255,255,0.3)', marginLeft:8 }}>Shelf Corp · Clean EIN</span>
+                </div>
+              </div>
+              <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+                <span className="pill" style={{ background:'rgba(16,185,129,0.08)', color:'#34d399', borderColor:'rgba(16,185,129,0.2)' }}>
+                  <div className="pdot" style={{ background:'#34d399', animation:'pulse2 2s infinite' }}/> Live
+                </span>
+                <div style={{ display:'flex' }}>
+                  {[1,2,3,4].map((c,i)=>(
+                    <div key={c} style={{ width:28, height:28, borderRadius:'50%', border:'2px solid rgba(2,4,8,0.9)', background:`hsl(${220+i*20},30%,20%)`, display:'flex', alignItems:'center', justifyContent:'center', fontFamily:'var(--font-m)', fontSize:9, fontWeight:600, color:'rgba(255,255,255,0.6)', marginLeft:i>0?-8:0, zIndex:4-i }}>C{c}</div>
+                  ))}
+                </div>
+              </div>
+            </header>
+            <div style={{ padding:'28px 30px', maxWidth:1080, margin:'0 auto' }}>{renderTab()}</div>
+          </main>
+          <div style={{ width:aiOpen?400:0, overflow:'hidden', transition:'width .35s cubic-bezier(.22,1,.36,1)', borderLeft:aiOpen?'1px solid rgba(255,255,255,0.07)':'none', background:'rgba(2,4,8,0.95)', backdropFilter:'blur(24px)', display:'flex', flexDirection:'column', flexShrink:0 }}>
+            {aiOpen&&<div style={{ width:400, height:'100%', display:'flex', flexDirection:'column' }}><AIAdvisor/></div>}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
